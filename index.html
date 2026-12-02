@@ -317,6 +317,31 @@
   .wl-w { font-weight:700; color:#222; flex:1.1; font-size:14.5px; }
   .wl-zh { flex:1; color:#555; font-size:13.5px; text-align:right; }
   .wl-spk { font-size:15px; width:22px; text-align:center; }
+
+  /* ---------- Match (EN left | ZH right) ---------- */
+  .match-cols { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .match-col { display:flex; flex-direction:column; gap:10px; }
+  .match-head { font-size:12px; font-weight:800; letter-spacing:1px; color:var(--muted); text-align:center; margin-bottom:2px; }
+  .mt-best { text-align:center; font-size:12px; color:var(--muted); margin-top:10px; }
+  .match-tile.word-tile { font-size: 14px; }
+  .match-tile.zh-tile { font-size: 14px; color:#555; }
+
+  /* ---------- Login ---------- */
+  .login-mask { position:fixed; inset:0; z-index:500; background:linear-gradient(180deg,#FFE5F1,#E5F1FF); display:flex; align-items:center; justify-content:center; padding:20px; }
+  .login-mask.hide { display:none; }
+  .login-card { background:#fff; border-radius:24px; padding:26px 22px; width:100%; max-width:360px; box-shadow:0 20px 60px rgba(142,124,255,0.25); text-align:center; }
+  .login-logo { width:56px;height:56px;border-radius:18px;margin:0 auto 10px;background:linear-gradient(135deg,var(--pink),var(--purple));color:#fff;font-size:30px;display:grid;place-items:center; }
+  .login-card h2 { font-size:22px; }
+  .login-sub { font-size:12px; color:var(--muted); margin:6px 0 14px; line-height:1.5; }
+  .login-tabs { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:12px; }
+  .login-tabs button { border:none; padding:10px; border-radius:12px; background:#f2f2f8; font-weight:800; font-size:13px; cursor:pointer; color:var(--muted); }
+  .login-tabs button.on { background:rgba(142,124,255,0.15); color:var(--purple); }
+  .login-input { width:100%; padding:12px 14px; border-radius:12px; border:1.5px solid #e2e2ea; font-size:15px; margin-bottom:10px; outline:none; background:#fafaff; user-select:text; -webkit-user-select:text; }
+  .login-input:focus { border-color:var(--purple); }
+  .login-msg { min-height:18px; font-size:12px; color:#d4335f; font-weight:700; margin-bottom:6px; }
+  .btn.guest { background:#fff; color:var(--purple); box-shadow:var(--shadow); margin-top:10px; }
+  .plan-select { width:100%; padding:10px; border-radius:12px; border:1.5px solid #e2e2ea; font-size:15px; background:#fff; }
+  .hearts { font-size:18px; letter-spacing:2px; text-align:center; margin-top:8px; min-height:24px; }
 </style>
 </head>
 <body>
@@ -326,11 +351,12 @@
   <div class="logo">♪</div>
   <div>
     <h1>Music Words</h1>
-    <div class="sub">Learn music terms · 21 days</div>
+    <div class="sub">Your plan · your pace</div>
   </div>
   <div class="right">
     <span class="pill fire">🔥 <span id="streakNum">0</span></span>
     <span class="pill">⭐ <span id="starNum">0</span></span>
+    <span class="pill" onclick="go('progress')" style="cursor:pointer;">👤 <span id="acctName">–</span></span>
   </div>
 </header>
 
@@ -340,7 +366,7 @@
   <!-- ===== HOME ===== -->
   <section class="screen active" id="screen-home">
     <div class="hero">
-      <span class="badge">21-Day Plan</span>
+      <span class="badge">Your plan · your pace</span>
       <h2>Let's learn music words!</h2>
       <p>Listen · Flip · Read the sentence · Remember!</p>
     </div>
@@ -348,8 +374,8 @@
     <div class="streak">
       <div class="ico">🎵</div>
       <div>
-        <div class="big">Hello, Music Star!</div>
-        <div class="desc">Tap 🔊 on every card to hear it.</div>
+        <div class="big" id="helloName">Hello, Music Star!</div>
+        <div class="desc" id="todayDesc">Tap 🔊 on every card to hear it.</div>
       </div>
     </div>
 
@@ -378,7 +404,7 @@
     </div>
 
     <div class="day-list">
-      <h3>21-Day Plan</h3>
+      <h3>Chapters · pick any one, no rules!</h3>
       <div id="dayList"></div>
     </div>
   </section>
@@ -459,7 +485,11 @@
         <button class="mini-spk" onclick="speak(currentSpell.w)">🔊</button>
       </div>
       <input id="spInput" class="spell-input" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" />
-      <button class="btn" style="margin-top:12px;" onclick="checkSpell()">Check</button>
+      <div style="display:flex; gap:8px; margin-top:12px;">
+        <button class="btn" style="flex:1;" onclick="checkSpell()">Check</button>
+        <button class="btn" style="flex:0 0 auto; width:auto; padding:14px 18px; background:#fff; color:var(--purple); box-shadow:var(--shadow);" onclick="spellHint()">💡 Hint</button>
+      </div>
+      <div class="hearts" id="spHearts">❤️❤️❤️</div>
       <div id="spMsg" style="text-align:center; margin-top:10px; font-weight:700; min-height:22px;"></div>
       <div id="spEx" style="margin-top:8px; font-size:13px; color:var(--muted); text-align:center;"></div>
     </div>
@@ -469,12 +499,22 @@
   <section class="screen" id="screen-match">
     <div class="top-actions">
       <button class="back-btn" onclick="go('home')">←</button>
-      <span class="progress-pill">Match · <span id="mtPairs">0</span> / <span id="mtTotal">5</span></span>
+      <span class="progress-pill">⏱ <span id="mtTimer">0.0s</span> · <span id="mtPairs">0</span>/<span id="mtTotal">5</span></span>
       <div style="width:38px"></div>
     </div>
 
-    <div id="matchArea" class="match-grid"></div>
-    <div class="legend">Tap a word, then tap its meaning. Match all to win!</div>
+    <div class="match-cols">
+      <div>
+        <div class="match-head">🇬🇧 ENGLISH</div>
+        <div class="match-col" id="mtLeft"></div>
+      </div>
+      <div>
+        <div class="match-head" style="color:#1a9d57;">🇨🇳 中文</div>
+        <div class="match-col" id="mtRight"></div>
+      </div>
+    </div>
+    <div class="mt-best" id="mtBest"></div>
+    <div class="legend">Left = English · Right = 中文. Tap one from each side to match. Race the clock! ⚡</div>
   </section>
 
   <!-- ===== PROGRESS ===== -->
@@ -492,7 +532,35 @@
     </div>
 
     <div class="panel" style="margin-top:14px;">
-      <h3>📅 Each day</h3>
+      <h3>👤 Account</h3>
+      <div class="row"><span>Logged in as</span><span class="v" id="meAcct">–</span></div>
+      <div class="row" style="cursor:pointer;" onclick="logoutAccount()"><span>Switch account ⇄</span><span class="v">Sign out</span></div>
+    </div>
+
+    <div class="panel">
+      <h3>🎯 My plan</h3>
+      <div class="row" style="flex-direction:column; align-items:flex-start; gap:8px;">
+        <span>Words per round — you decide!</span>
+        <select id="planSelect" class="plan-select" onchange="onPlanChange()">
+          <option value="5">5 words — quick warm-up ☀️</option>
+          <option value="10" selected>10 words — daily habit 🔥</option>
+          <option value="15">15 words — strong step 💪</option>
+          <option value="20">20 words — super star 🌟</option>
+        </select>
+      </div>
+      <div class="row"><span>Words learned today</span><span class="v" id="meToday">0</span></div>
+    </div>
+
+    <div class="panel">
+      <h3>🏅 My records</h3>
+      <div class="row"><span>🔥 Best combo (Cards)</span><span class="v" id="meCombo">0</span></div>
+      <div class="row"><span>🧩 Best match time</span><span class="v" id="meMatch">–</span></div>
+      <div class="row"><span>🎯 Quiz rank</span><span class="v" id="meRank">🎧 Listener</span></div>
+      <div class="row"><span>✏️ Best spell streak</span><span class="v" id="meSpell">0</span></div>
+    </div>
+
+    <div class="panel">
+      <h3>📅 Chapters</h3>
       <div id="dayProgress"></div>
     </div>
 
@@ -533,6 +601,24 @@
   </section>
 
 </main>
+
+<!-- ============ LOGIN ============ -->
+<div class="login-mask" id="loginMask">
+  <div class="login-card">
+    <div class="login-logo">♪</div>
+    <h2>Music Words</h2>
+    <p class="login-sub">登录账号，学习进度自动保存<br>Sign in to keep your progress safe</p>
+    <div class="login-tabs">
+      <button id="ltLogin" class="on" onclick="loginTab('login')">登录 Sign in</button>
+      <button id="ltReg" onclick="loginTab('reg')">注册 Sign up</button>
+    </div>
+    <input id="liName" class="login-input" placeholder="名字 Name" maxlength="16">
+    <input id="liPass" class="login-input" type="password" placeholder="密码 Password" maxlength="24">
+    <div id="liMsg" class="login-msg"></div>
+    <button class="btn" onclick="submitLogin()">进入 Enter 🎵</button>
+    <button class="btn guest" onclick="guestLogin()">先逛逛 · Guest 👀</button>
+  </div>
+</div>
 
 <!-- ============ TOAST ============ -->
 <div class="toast" id="toast"></div>
@@ -674,8 +760,8 @@ const DAYS = [
 ];
 
 /* ===================== STATE ===================== */
-const STORAGE = 'musicWordsState_v2';
-let state = loadState();
+let state = defaultState();
+let currentUser = null;
 let currentWord = null;
 let currentList = [];
 let currentIndex = 0;
@@ -684,16 +770,143 @@ let currentSpell = {w:'', ex:'', zhEx:''};
 let autoSpeak = true;
 let slowSpeak = false;
 
-/* ===================== STORAGE ===================== */
-function loadState() {
-  try {
-    const raw = localStorage.getItem(STORAGE);
-    if (raw) return JSON.parse(raw);
-  } catch(e) {}
-  return { learned:{}, streak:0, stars:0, lastOpenDate:'', autoSpeak:true, slowSpeak:false, voiceName:'' };
+// flat word index for the smart scheduler
+const ALLWORDS = [];
+DAYS.forEach(d => d.words.forEach(w => ALLWORDS.push(w)));
+
+/* ===================== ACCOUNTS ===================== */
+const ACCOUNTS_KEY = 'musicWordsAccounts_v3';
+function getAccounts() { try { return JSON.parse(localStorage.getItem(ACCOUNTS_KEY)) || []; } catch(e) { return []; } }
+function setAccounts(a) { try { localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(a)); } catch(e) {} }
+function stateKey(name) { return 'musicWordsState_v3::' + name; }
+let loginMode = 'login';
+
+function defaultState() {
+  return {
+    learned:{}, streak:0, stars:0, lastOpenDate:'', autoSpeak:true, slowSpeak:false, voiceName:'',
+    deck:[], fcIdx:0, combo:0, bestCombo:0,
+    served:{}, todayCount:0, plan:{round:10},
+    matchBest:null, quizCorrect:0, spellStreak:0, spellStreakBest:0
+  };
 }
+function loginTab(m) {
+  loginMode = m;
+  document.getElementById('ltLogin').classList.toggle('on', m === 'login');
+  document.getElementById('ltReg').classList.toggle('on', m === 'reg');
+  document.getElementById('liMsg').textContent = '';
+  document.getElementById('liPass').placeholder = m === 'reg' ? '密码 Password（请记住它）' : '密码 Password';
+}
+function submitLogin() {
+  const name = document.getElementById('liName').value.trim();
+  const pass = document.getElementById('liPass').value;
+  const msg = document.getElementById('liMsg');
+  if (!name) { msg.textContent = '请先输入名字 / Please type your name'; return; }
+  if (name.toLowerCase() === 'guest') { msg.textContent = 'This name is reserved 🙂'; return; }
+  const accounts = getAccounts();
+  const acc = accounts.find(a => a.name === name);
+  if (loginMode === 'login') {
+    if (!acc) { msg.textContent = '没有这个账号，请先注册 / No account, please sign up'; return; }
+    if (acc.pass && acc.pass !== pass) { msg.textContent = '密码不对哦 / Wrong password'; return; }
+  } else {
+    if (acc) { msg.textContent = '这个名字已被注册，请登录 / Name taken, please sign in'; return; }
+    if (!pass) { msg.textContent = '注册需要设置密码 / Set a password'; return; }
+    accounts.push({name, pass});
+    setAccounts(accounts);
+  }
+  applyAccount(name);
+}
+function guestLogin() { applyAccount('Guest'); }
+function applyAccount(name) {
+  currentUser = name;
+  let raw = localStorage.getItem(stateKey(name));
+  if (!raw && name === 'Guest') {
+    // migrate the old single-user state so nobody loses progress
+    const old = localStorage.getItem('musicWordsState_v2');
+    if (old) raw = old;
+  }
+  try { state = raw ? Object.assign(defaultState(), JSON.parse(raw)) : defaultState(); } catch(e) { state = defaultState(); }
+  try { localStorage.setItem(stateKey(name), JSON.stringify(state)); } catch(e) {}
+  autoSpeak = state.autoSpeak !== false;
+  slowSpeak = !!state.slowSpeak;
+  document.getElementById('acctName').textContent = name;
+  // daily streak + reset today counters
+  const today = new Date().toDateString();
+  if (state.lastOpenDate !== today) {
+    if (state.lastOpenDate) {
+      const d1 = new Date(state.lastOpenDate);
+      const d2 = new Date(today);
+      const diff = Math.round((d2 - d1) / 86400000);
+      state.streak = (diff === 1) ? (state.streak || 0) + 1 : 1;
+    } else {
+      state.streak = 1;
+    }
+    state.lastOpenDate = today;
+    state.todayCount = 0;
+    saveState();
+  }
+  document.getElementById('loginMask').classList.add('hide');
+  renderHome();
+  toast('👋 Welcome, ' + name + '!');
+}
+function logoutAccount() {
+  saveState();
+  currentUser = null;
+  state = defaultState();
+  document.getElementById('liName').value = '';
+  document.getElementById('liPass').value = '';
+  document.getElementById('liMsg').textContent = '';
+  loginTab('login');
+  document.getElementById('loginMask').classList.remove('hide');
+}
+function loadLegacyOnStart() {
+  // if a user icon was never logged in, keep old behavior hidden until login
+  const accounts = getAccounts();
+  if (accounts.length === 1) {
+    // single account device: sign in automatically
+    applyAccount(accounts[0].name);
+  }
+}
+
+/* ===================== STORAGE ===================== */
 function saveState() {
-  try { localStorage.setItem(STORAGE, JSON.stringify(state)); } catch(e) {}
+  try { if (currentUser) localStorage.setItem(stateKey(currentUser), JSON.stringify(state)); } catch(e) {}
+}
+function countWord() {
+  state.todayCount = (state.todayCount || 0) + 1;
+  saveState();
+}
+
+/* ===================== SMART WORD ENGINE ===================== */
+// serves each word at most once per day per mode; pushes new/weak words forward
+function todayKey() { return new Date().toDateString(); }
+function servedToday(mode) {
+  const s = state.served && state.served[todayKey()];
+  return (s && s[mode]) || [];
+}
+function markServed(mode, words) {
+  state.served = state.served || {};
+  const t = state.served[todayKey()] = state.served[todayKey()] || {};
+  t[mode] = (t[mode] || []).concat(words.map(w => w.w));
+  saveState();
+}
+function wordScore(w) {
+  const lv = state.learned[w.w];
+  let s = 0;
+  if (!lv) s += 40;               // brand new — top priority
+  else if (lv === 'hard') s += 30; // weak — needs review
+  else if (lv === 'ok') s += 15;
+  else s += 5;                     // easy — occasional refresh
+  return s + Math.random() * 10;   // a pinch of surprise
+}
+function pickWords(mode, n) {
+  const served = servedToday(mode);
+  let pool = ALLWORDS.filter(w => !served.includes(w.w));
+  if (pool.length < n) {
+    // today's fresh pool is used up for this mode — release it again
+    if (state.served && state.served[todayKey()]) delete state.served[todayKey()][mode];
+    pool = ALLWORDS.slice();
+  }
+  return pool.sort((a, b) => wordScore(b) - wordScore(a)).slice(0, n);
 }
 
 /* ===================== VOICE (TTS) ===================== */
@@ -822,12 +1035,15 @@ function testVoice() {
 }
 
 /* ===================== NAV ===================== */
-function go(name) {
+function setScreen(name) {
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
   document.getElementById('screen-' + name).classList.add('active');
   document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === name));
+}
+function go(name) {
+  setScreen(name);
   if (name === 'home') renderHome();
-  if (name === 'flashcard' && !currentWord) startFlashcard(currentDay);
+  if (name === 'flashcard' && !currentWord) openFlashcard();
   if (name === 'quiz') startQuiz();
   if (name === 'spell') startSpell();
   if (name === 'match') startMatch();
@@ -948,9 +1164,15 @@ function renderWordList() {
 }
 
 /* ===================== HOME ===================== */
+function planRound() { return (state.plan && state.plan.round) || 10; }
 function renderHome() {
   document.getElementById('streakNum').textContent = state.streak || 0;
   document.getElementById('starNum').textContent = state.stars || 0;
+  document.getElementById('helloName').textContent = 'Hello, ' + (currentUser || 'Music Star') + '!';
+  const goal = planRound();
+  const today = Math.min(state.todayCount || 0, goal);
+  document.getElementById('todayDesc').textContent =
+    'Today: ' + (state.todayCount || 0) + ' / ' + goal + ' words ' + (today >= goal ? '— goal done! 🏆' : '— keep going!');
   const list = document.getElementById('dayList');
   list.innerHTML = '';
   DAYS.forEach(d => {
@@ -971,20 +1193,44 @@ function renderHome() {
     list.appendChild(el);
   });
 }
-function startDay(id) { currentDay = id; startFlashcard(id); }
+function startDay(id) {
+  const d = DAYS.find(x => x.id === id) || DAYS[0];
+  buildDeck(d.label, d.words);
+  openFlashcard();
+}
 
 /* ===================== FLASHCARD ===================== */
+function buildDeck(label, words) {
+  state.deck = words.map(w => w.w);
+  state.fcIdx = 0;
+  state.combo = 0;
+  saveState();
+}
+function deckFromState() {
+  currentList = (state.deck || []).map(w => ALLWORDS.find(x => x.w === w)).filter(Boolean);
+  currentIndex = Math.min(state.fcIdx || 0, Math.max(0, currentList.length - 1));
+}
+function openFlashcard() {
+  if (!state.deck || !state.deck.length) {
+    const fresh = pickWords('cards', planRound());
+    buildDeck('Smart mix · ' + planRound() + ' words', fresh);
+    markServed('cards', currentListFrom(state.deck));
+    saveState();
+  }
+  deckFromState();
+  showCard();
+  setScreen('flashcard');
+  if (currentIndex > 0) toast('📍 Welcome back! Card ' + (currentIndex + 1) + ' / ' + currentList.length);
+}
+function currentListFrom(deck) { return deck.map(w => ALLWORDS.find(x => x.w === w)).filter(Boolean); }
 function startFlashcard(dayId) {
   const d = DAYS.find(x => x.id === dayId) || DAYS[0];
-  currentList = [...d.words];
-  currentIndex = 0;
-  showCard();
-  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
-  document.getElementById('screen-flashcard').classList.add('active');
-  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === 'flashcard'));
+  buildDeck(d.label, d.words);
+  openFlashcard();
 }
 function showCard() {
-  if (currentList.length === 0) { startFlashcard(DAYS[0].id); return; }
+  if (currentList.length === 0) { openFlashcard(); return; }
+  if (currentIndex >= currentList.length) { deckDone(); return; }
   const w = currentList[currentIndex];
   currentWord = w;
   document.getElementById('flashcard').classList.remove('flipped');
@@ -1000,13 +1246,36 @@ function showCard() {
   document.getElementById('fcExEn').innerHTML = exHtml;
   document.getElementById('fcExZh').textContent = '🇨🇳 ' + (w.zhEx || '');
   const day = DAYS.find(d => d.words.includes(w));
-  document.getElementById('fcDay').textContent = day.label;
+  const dayLabel = day ? day.label : (state.deckLabel || 'Smart mix');
+  document.getElementById('fcDay').textContent = dayLabel;
   document.getElementById('fcIdx').textContent = currentIndex + 1;
   document.getElementById('fcTotal').textContent = currentList.length;
-  document.getElementById('fcDayTag').textContent = day.label;
-  document.getElementById('fcDayTagBack').textContent = day.label;
+  document.getElementById('fcDayTag').textContent = dayLabel;
+  document.getElementById('fcDayTagBack').textContent = dayLabel;
   // auto-speak the word once
   if (autoSpeak) setTimeout(() => speakWord(false), 350);
+}
+function deckDone() {
+  const card = document.getElementById('flashcard');
+  card.classList.remove('flipped');
+  document.getElementById('fcWord').textContent = '🎉';
+  document.getElementById('fcZh').textContent = 'Round done!';
+  document.getElementById('fcEnMean').textContent = 'Great job! ' + (state.bestCombo >= 3 ? 'Best combo 🔥 x' + state.bestCombo + '!' : 'A new round starts now…');
+  document.getElementById('fcExEn').textContent = '';
+  document.getElementById('fcExZh').textContent = '';
+  document.getElementById('fcIdx').textContent = '✓';
+  bigConfetti();
+  // auto-start a fresh round with words not yet seen today
+  setTimeout(() => {
+    const fresh = pickWords('cards', planRound());
+    buildDeck('Smart mix · ' + planRound() + ' words', fresh);
+    markServed('cards', currentListFrom(state.deck));
+    saveState();
+    deckFromState();
+    currentIndex = 0;
+    showCard();
+    toast('🎵 New round: ' + fresh.length + ' fresh words!');
+  }, 2000);
 }
 function flipCard() {
   const card = document.getElementById('flashcard');
@@ -1020,34 +1289,45 @@ function rateCard(level) {
   if (!currentWord) return;
   state.learned[currentWord.w] = level;
   state.stars = (state.stars || 0) + (level === 'easy' ? 2 : 1);
+  // combo streak — broken by "hard"
+  if (level === 'hard') { state.combo = 0; }
+  else {
+    state.combo = (state.combo || 0) + 1;
+    state.bestCombo = Math.max(state.bestCombo || 0, state.combo);
+    if (state.combo >= 3) {
+      toast('🔥 COMBO x' + state.combo + '!');
+      state.stars += 1;
+    }
+  }
+  countWord();
+  state.fcIdx = currentIndex + 1;
   saveState();
   confettiBurst();
-  toast(level === 'easy' ? '😎 Easy!' : level === 'ok' ? '🙂 Okay!' : '💪 Try once more!');
+  if (state.combo < 3) toast(level === 'easy' ? '😎 Easy!' : level === 'ok' ? '🙂 Okay!' : '💪 Try once more!');
   setTimeout(() => {
     if (currentIndex < currentList.length - 1) {
       currentIndex++; showCard();
     } else {
-      const card = document.getElementById('flashcard');
-      card.classList.remove('flipped');
-      document.getElementById('fcWord').textContent = '🎉';
-      document.getElementById('fcZh').textContent = 'All done!';
-      document.getElementById('fcEnMean').textContent = 'Great job! Tap Home or pick a new day.';
-      document.getElementById('fcExEn').textContent = '';
-      document.getElementById('fcExZh').textContent = '';
-      bigConfetti();
+      deckDone();
     }
   }, 350);
   renderHome();
 }
 
 /* ===================== QUIZ ===================== */
-let quizList = [], quizIdx = 0, quizScore = 0;
+let quizList = [], quizIdx = 0, quizScore = 0, quizStreak = 0;
+function quizRank() {
+  const c = state.quizCorrect || 0;
+  if (c >= 200) return {t:'Conductor', e:'🎼'};
+  if (c >= 100) return {t:'Maestro', e:'🎹'};
+  if (c >= 50)  return {t:'Soloist', e:'🎻'};
+  if (c >= 20)  return {t:'Player', e:'🎮'};
+  return {t:'Listener', e:'🎧'};
+}
 function startQuiz() {
-  quizList = [];
-  DAYS.forEach(d => d.words.forEach(w => quizList.push({...w, dayLabel: d.label})));
-  shuffle(quizList);
-  quizList = quizList.slice(0, 12);
-  quizIdx = 0; quizScore = 0;
+  quizList = pickWords('quiz', 12);
+  markServed('quiz', quizList);
+  quizIdx = 0; quizScore = 0; quizStreak = 0;
   document.getElementById('qzTotal').textContent = quizList.length;
   nextQuiz();
 }
@@ -1080,14 +1360,18 @@ function answerQuiz(picked, correct, el) {
   if (picked.zh === correct.zh) {
     el.classList.add('correct');
     quizScore++;
-    state.stars = (state.stars || 0) + 2;
+    quizStreak++;
+    state.stars = (state.stars || 0) + 2 + (quizStreak >= 3 ? 1 : 0);
+    state.quizCorrect = (state.quizCorrect || 0) + 1;
+    countWord();
     saveState();
     confettiBurst();
-    toast('✅ Right!');
+    toast(quizStreak >= 3 ? '✅ Right! 🔥 x' + quizStreak + ' bonus star!' : '✅ Right!');
     // read the example sentence as a reward
     setTimeout(() => speak(correct.ex), 500);
   } else {
     el.classList.add('wrong');
+    quizStreak = 0;
     document.querySelectorAll('.quiz-opt').forEach(o => {
       if (o.querySelector('div:last-child').textContent === correct.zh) o.classList.add('correct');
     });
@@ -1098,6 +1382,8 @@ function answerQuiz(picked, correct, el) {
   setTimeout(nextQuiz, 1800);
 }
 function finishQuiz() {
+  const rank = quizRank();
+  const rankUp = (state.quizCorrect || 0) >= 20 && (state.quizCorrect || 0) - quizScore < 20;
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
   document.getElementById('screen-flashcard').classList.add('active');
   document.getElementById('flashcard').classList.remove('flipped');
@@ -1105,36 +1391,51 @@ function finishQuiz() {
   document.getElementById('fcIdx').textContent = '✓';
   document.getElementById('fcTotal').textContent = quizList.length;
   document.getElementById('fcWord').textContent = '🏆 ' + quizScore + ' / ' + quizList.length;
-  document.getElementById('fcZh').textContent = 'Quiz result';
-  document.getElementById('fcEnMean').textContent = 'You got ' + quizScore + ' right out of ' + quizList.length + '! Tap Home to play more.';
+  document.getElementById('fcZh').textContent = rank.e + ' ' + rank.t;
+  document.getElementById('fcEnMean').textContent = 'You got ' + quizScore + ' right! Your rank: ' + rank.t + '. Reach ' + (rank.t === 'Listener' ? '20' : rank.t === 'Player' ? '50' : rank.t === 'Soloist' ? '100' : '200') + ' correct answers for the next rank!';
   document.getElementById('fcExEn').textContent = '';
   document.getElementById('fcExZh').textContent = '';
   bigConfetti();
-  setTimeout(() => { go('home'); }, 2600);
+  setTimeout(() => { go('home'); }, 3200);
 }
 
 /* ===================== SPELL ===================== */
-let spellList = [], spellIdx = 0;
+let spellList = [], spellIdx = 0, spellHearts = 3, spellHintN = 0, spellStreakRun = 0;
 function startSpell() {
-  spellList = [];
-  DAYS.forEach(d => d.words.forEach(w => spellList.push({...w, dayLabel:d.label})));
-  shuffle(spellList);
-  spellList = spellList.slice(0, 10);
+  spellList = pickWords('spell', 10);
+  markServed('spell', spellList);
   spellIdx = 0;
+  spellHearts = 3;
+  spellStreakRun = 0;
   document.getElementById('spTotal').textContent = spellList.length;
   showSpell();
+}
+function drawHearts() {
+  document.getElementById('spHearts').textContent =
+    '❤️'.repeat(spellHearts) + '🖤'.repeat(Math.max(0, 3 - spellHearts));
 }
 function showSpell() {
   if (spellIdx >= spellList.length) { finishSpell(); return; }
   const w = spellList[spellIdx];
   currentSpell = w;
+  spellHintN = 0;
   document.getElementById('spCur').textContent = spellIdx + 1;
   document.getElementById('spHint').textContent = w.zh + ' — ' + w.en;
   document.getElementById('spInput').value = '';
   document.getElementById('spMsg').textContent = '';
   document.getElementById('spEx').textContent = '💡 ' + w.ex;
+  drawHearts();
   document.getElementById('spInput').focus();
   if (autoSpeak) setTimeout(() => speak(w.w), 350);
+}
+function spellHint() {
+  const w = spellList[spellIdx];
+  if (!w) return;
+  spellHintN = Math.min(spellHintN + 1, w.w.length);
+  const shown = w.w.slice(0, spellHintN);
+  const msg = document.getElementById('spMsg');
+  msg.style.color = '#8E7CFF';
+  msg.textContent = '💡 ' + shown + '…' + '  (' + w.w.length + ' letters)';
 }
 function checkSpell() {
   const inp = document.getElementById('spInput').value.trim().toLowerCase();
@@ -1146,76 +1447,122 @@ function checkSpell() {
   }
   if (inp === target) {
     msg.style.color = '#1a9d57';
-    msg.textContent = '✅ Yes! "' + w.w + '" = ' + w.zh;
-    state.learned[w.w] = 'easy';
-    state.stars = (state.stars || 0) + 3;
+    msg.textContent = '✅ Yes! "' + w.w + '" = ' + w.zh + (spellHintN ? ' (hint used, +1⭐)' : ' (+3⭐)');
+    state.learned[w.w] = spellHintN ? 'ok' : 'easy';
+    state.stars = (state.stars || 0) + (spellHintN ? 1 : 3);
+    spellStreakRun++;
+    state.spellStreak = (state.spellStreak || 0) + 1;
+    state.spellStreakBest = Math.max(state.spellStreakBest || 0, spellStreakRun);
+    countWord();
     saveState();
     confettiBurst();
+    if (spellStreakRun >= 3) toast('✏️ ' + spellStreakRun + ' in a row! 🔥');
     setTimeout(() => { spellIdx++; showSpell(); }, 1300);
   } else {
     msg.style.color = '#d4335f';
     msg.textContent = '❌ Try again! Listen 🔊 if you need help.';
-    state.stars = (state.stars || 0) + 1;
+    spellHearts--;
+    spellStreakRun = 0;
     saveState();
+    drawHearts();
+    if (spellHearts <= 0) {
+      msg.style.color = '#d4335f';
+      msg.textContent = '💔 Out of hearts! The word was "' + w.w + '". Next one!';
+      state.learned[w.w] = 'hard';
+      saveState();
+      setTimeout(() => { spellHearts = 3; spellIdx++; showSpell(); }, 1800);
+    }
   }
 }
 function finishSpell() {
   document.getElementById('spHint').textContent = '🏆 All done!';
   document.getElementById('spInput').value = '';
   document.getElementById('spMsg').textContent = '';
-  document.getElementById('spEx').textContent = 'Tap Home to keep playing!';
+  document.getElementById('spEx').textContent = 'Best streak this round: ' + spellStreakRun + '🔥 — Tap Home to keep playing!';
+  document.getElementById('spHearts').textContent = '';
   bigConfetti();
 }
 
 /* ===================== MATCH ===================== */
-let matchPairs = 0, matchTotal = 5, matchFirst = null, matchLock = false;
-let matchWords = [];
+let matchPairs = 0, matchTotal = 6, matchFirst = null, matchLock = false;
+let matchWords = [], matchStart = 0, matchTimer = null;
 function startMatch() {
-  matchPairs = 0; matchTotal = 5;
+  matchPairs = 0; matchTotal = 6;
   document.getElementById('mtTotal').textContent = matchTotal;
-  const all = [];
-  DAYS.forEach(d => d.words.forEach(w => all.push(w)));
-  shuffle(all);
-  const picks = all.slice(0, matchTotal);
-  matchWords = picks;
-  const tiles = [];
-  picks.forEach((p, i) => {
-    tiles.push({kind:'word', text:p.w, match:i});
-    tiles.push({kind:'mean', text:p.zh, match:i});
-  });
-  shuffle(tiles);
-  const area = document.getElementById('matchArea');
-  area.innerHTML = '';
-  tiles.forEach((t) => {
+  document.getElementById('mtPairs').textContent = 0;
+  document.getElementById('mtTimer').textContent = '0.0s';
+  const best = state.matchBest;
+  document.getElementById('mtBest').textContent = best ? '🏅 Your best time: ' + best.toFixed(1) + 's — beat it!' : '⚡ First game — set your record!';
+  matchWords = pickWords('match', matchTotal);
+  markServed('match', matchWords);
+  const left = matchWords.slice(); shuffle(left);
+  const right = matchWords.slice(); shuffle(right);
+  const area1 = document.getElementById('mtLeft');
+  const area2 = document.getElementById('mtRight');
+  area1.innerHTML = ''; area2.innerHTML = '';
+  left.forEach(w => {
     const d = document.createElement('div');
-    d.className = 'match-tile';
-    d.textContent = t.text;
-    d.dataset.match = t.match;
-    d.dataset.kind = t.kind;
-    d.onclick = () => pickMatch(d, t);
-    area.appendChild(d);
+    d.className = 'match-tile word-tile';
+    d.textContent = w.w;
+    d.dataset.match = matchWords.indexOf(w);
+    d.dataset.kind = 'word';
+    d.onclick = () => pickMatch(d, {kind:'word', text:w.w});
+    area1.appendChild(d);
+  });
+  right.forEach(w => {
+    const d = document.createElement('div');
+    d.className = 'match-tile zh-tile';
+    d.textContent = w.zh;
+    d.dataset.match = matchWords.indexOf(w);
+    d.dataset.kind = 'mean';
+    d.onclick = () => pickMatch(d, {kind:'mean', text:w.zh});
+    area2.appendChild(d);
   });
   matchFirst = null; matchLock = false;
-  document.getElementById('mtPairs').textContent = 0;
+  if (matchTimer) { clearInterval(matchTimer); matchTimer = null; }
+}
+function matchTick() {
+  const t = (Date.now() - matchStart) / 1000;
+  document.getElementById('mtTimer').textContent = t.toFixed(1) + 's';
 }
 function pickMatch(el, tile) {
   if (matchLock || el.classList.contains('matched')) return;
+  if (!matchTimer && !matchStart) { matchStart = Date.now(); matchTimer = setInterval(matchTick, 100); }
   // speaking words helps kids learn while playing
   if (tile.kind === 'word') speak(tile.text);
   if (!matchFirst) { el.classList.add('selected'); matchFirst = {el, tile}; return; }
-  if (matchFirst.el === el) { el.classList.remove('selected'); matchFirst = null; return; }
+  // tapping another tile on the same side switches the selection
+  if (matchFirst.tile.kind === tile.kind) {
+    matchFirst.el.classList.remove('selected');
+    matchFirst = {el, tile};
+    el.classList.add('selected');
+    return;
+  }
   matchLock = true;
-  const sameMatch = String(matchFirst.tile.match) === String(tile.match) && matchFirst.tile.kind !== tile.kind;
+  const sameMatch = String(matchFirst.el.dataset.match) === String(el.dataset.match);
   if (sameMatch) {
     el.classList.add('matched'); matchFirst.el.classList.add('matched');
     matchPairs++;
     document.getElementById('mtPairs').textContent = matchPairs;
     state.stars = (state.stars || 0) + 3;
+    countWord();
     saveState();
-    const wd = matchWords[tile.match];
-    if (wd) setTimeout(() => toast('🎵 ' + wd.ex + ' — ' + (wd.zhEx || '')), 300);
+    const wd = matchWords[Number(el.dataset.match)];
+    if (wd) setTimeout(() => toast('🎵 ' + wd.w + ' = ' + wd.zh), 300);
     if (matchPairs >= matchTotal) {
-      setTimeout(() => { bigConfetti(); toast('🏆 You matched them all!'); setTimeout(startMatch, 2200); }, 600);
+      const secs = (Date.now() - matchStart) / 1000;
+      clearInterval(matchTimer); matchTimer = null; matchStart = 0;
+      let record = '';
+      if (!state.matchBest || secs < state.matchBest) {
+        state.matchBest = secs;
+        saveState();
+        record = ' 🏅 NEW RECORD!';
+      }
+      setTimeout(() => {
+        bigConfetti();
+        toast('🏆 All matched in ' + secs.toFixed(1) + 's!' + record);
+        setTimeout(startMatch, 2400);
+      }, 600);
     }
     matchFirst = null; matchLock = false;
   } else {
@@ -1229,6 +1576,15 @@ function pickMatch(el, tile) {
 
 /* ===================== PROGRESS / SETTINGS ===================== */
 function renderProgress() {
+  document.getElementById('meAcct').textContent = currentUser || '–';
+  document.getElementById('meToday').textContent = (state.todayCount || 0) + ' / ' + planRound();
+  document.getElementById('meCombo').textContent = 'x' + (state.bestCombo || 0);
+  document.getElementById('meMatch').textContent = state.matchBest ? state.matchBest.toFixed(1) + 's' : '–';
+  const rk = quizRank();
+  document.getElementById('meRank').textContent = rk.e + ' ' + rk.t;
+  document.getElementById('meSpell').textContent = state.spellStreakBest || 0;
+  const sel = document.getElementById('planSelect');
+  sel.value = String(planRound());
   let allWords = [];
   DAYS.forEach(d => d.words.forEach(w => allWords.push(w)));
   let learnedCount = allWords.filter(w => state.learned[w.w]).length;
@@ -1251,6 +1607,12 @@ function renderProgress() {
   document.getElementById('slowSpeakToggle').classList.toggle('on', !!slowSpeak);
   initVoiceSelect();
 }
+function onPlanChange() {
+  const v = Number(document.getElementById('planSelect').value) || 10;
+  state.plan = {round: v};
+  saveState();
+  toast('🎯 Plan set: ' + v + ' words per round!');
+}
 function toggleAutoSpeak() {
   autoSpeak = !autoSpeak;
   state.autoSpeak = autoSpeak;
@@ -1266,7 +1628,9 @@ function toggleSlowSpeak() {
 }
 function resetProgress() {
   if (!confirm('Reset all your progress?')) return;
-  state = { learned:{}, streak:0, stars:0, lastOpenDate:'', autoSpeak:autoSpeak, slowSpeak:slowSpeak, voiceName:state.voiceName || '' };
+  const keepVoice = state.voiceName || '';
+  state = defaultState();
+  state.voiceName = keepVoice;
   saveState();
   toast('🔄 Progress cleared!');
   renderProgress();
@@ -1323,29 +1687,14 @@ function bigConfetti() {
 
 /* ===================== INIT ===================== */
 window.addEventListener('DOMContentLoaded', () => {
-  renderHome();
-  autoSpeak = state.autoSpeak !== false;
-  slowSpeak = !!state.slowSpeak;
-  // streak / date
-  const today = new Date().toDateString();
-  if (state.lastOpenDate !== today) {
-    if (state.lastOpenDate) {
-      const d1 = new Date(state.lastOpenDate);
-      const d2 = new Date(today);
-      const diff = Math.round((d2 - d1) / 86400000);
-      state.streak = (diff === 1) ? (state.streak || 0) + 1 : 1;
-    } else {
-      state.streak = 1;
-    }
-    state.lastOpenDate = today;
-    saveState();
-  }
-  document.getElementById('streakNum').textContent = state.streak || 0;
-  document.getElementById('starNum').textContent = state.stars || 0;
+  // login first — progress is saved per account
+  loadLegacyOnStart();
 
   // Enter to check spell
   const sp = document.getElementById('spInput');
   sp.addEventListener('keydown', e => { if (e.key === 'Enter') checkSpell(); });
+  const liPass = document.getElementById('liPass');
+  liPass.addEventListener('keydown', e => { if (e.key === 'Enter') submitLogin(); });
 
   // preload voices + rebuild the picker when the system voice list arrives
   if ('speechSynthesis' in window) {
